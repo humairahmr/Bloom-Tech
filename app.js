@@ -109,6 +109,9 @@ const chatMessages = document.querySelector("#chatMessages");
 const speakToggle = document.querySelector("#speakToggle");
 const listenButton = document.querySelector("#listenButton");
 const stopSpeech = document.querySelector("#stopSpeech");
+const menuButton = document.querySelector("#menuButton");
+const navDrawer = document.querySelector("#navDrawer");
+const mallAvailabilityList = document.querySelector("#mallAvailabilityList");
 const sensorUrl = new URLSearchParams(window.location.search).get("sensorUrl");
 const appConfig = window.BLOOMPARK_CONFIG || {};
 let deferredInstallPrompt = null;
@@ -324,6 +327,48 @@ function renderMalls() {
       node.innerHTML = `
         <strong>#${index + 1} ${mall.name} <span>${mall.score}</span></strong>
         <small>${mall.hasStore ? "Has requested store" : "Store not available"} | ${Math.round(mall.occupancy * 100)}% occupied | ${mall.travel} min away</small>
+      `;
+      return node;
+    }),
+  );
+}
+
+function getMallAvailability(mall) {
+  if (mall.name === "Bloom Mall") {
+    const activeBays = bays.filter((bay) => !bay.restricted);
+    const free = activeBays.filter((bay) => bay.state === "free").length;
+    const total = activeBays.length;
+    const occupancy = Math.round(((total - free) / total) * 100);
+    return {
+      free,
+      total,
+      occupancy,
+      status: free > 8 ? "open" : free > 3 ? "limited" : "full",
+    };
+  }
+
+  const total = 120;
+  const free = Math.max(0, Math.round(total * (1 - mall.occupancy)));
+  return {
+    free,
+    total,
+    occupancy: Math.round(mall.occupancy * 100),
+    status: free > 35 ? "open" : free > 12 ? "limited" : "full",
+  };
+}
+
+function renderMallAvailability() {
+  if (!mallAvailabilityList) return;
+
+  mallAvailabilityList.replaceChildren(
+    ...nearbyMalls.map((mall) => {
+      const availability = getMallAvailability(mall);
+      const node = document.createElement("article");
+      node.className = `mall-card ${availability.status}`;
+      node.innerHTML = `
+        <strong>${mall.name}<span>${availability.free}</span></strong>
+        <span>${availability.free} of ${availability.total} parking bays available</span>
+        <span>${availability.occupancy}% occupied | ${mall.travel} min away</span>
       `;
       return node;
     }),
@@ -766,6 +811,7 @@ function renderAll() {
   renderRecommendations();
   renderPrediction();
   renderMalls();
+  renderMallAvailability();
   renderSafety();
   renderFeed();
   renderAlerts();
@@ -924,6 +970,22 @@ chatForm.addEventListener("submit", (event) => {
 });
 document.querySelectorAll(".chat-suggestions button").forEach((button) => {
   button.addEventListener("click", () => handleChatSubmit(button.dataset.prompt));
+});
+menuButton.addEventListener("click", () => {
+  const isOpen = navDrawer.classList.toggle("open");
+  menuButton.setAttribute("aria-expanded", String(isOpen));
+});
+document.querySelectorAll(".nav-link").forEach((button) => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".page").forEach((page) => {
+      page.classList.toggle("active", page.id === button.dataset.page);
+    });
+    document.querySelectorAll(".nav-link").forEach((link) => {
+      link.classList.toggle("active", link === button);
+    });
+    navDrawer.classList.remove("open");
+    menuButton.setAttribute("aria-expanded", "false");
+  });
 });
 speakToggle.addEventListener("click", () => {
   voiceRepliesEnabled = !voiceRepliesEnabled;

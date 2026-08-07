@@ -3,9 +3,9 @@
 AI-powered smart parking prototype that integrates with existing mall parking
 systems instead of replacing them.
 
-The current app is chatbot-first: ParkBot is the main interaction surface. Users
-ask questions naturally, and ParkBot searches the mock parking, sensor, store,
-safety, and mall data before updating the dashboard.
+The current app is minimalist and chatbot-first: ParkBot is the main interaction
+surface. Users ask questions naturally, and ParkBot searches the mock parking,
+sensor, store, safety, and mall data before updating the app.
 
 Existing systems answer "Where can I park?" BloomPark AI answers:
 
@@ -73,7 +73,8 @@ sent to the browser.
 - PWA app metadata, offline cache, and install prompt support.
 - ParkBot chatbot for user interaction with the recommendation engine.
 - ParkBot voice replies and browser microphone input when supported.
-- Sarawak flag-inspired yellow, black, and red visual theme.
+- Harmonious Sarawak-inspired warm gold, charcoal, and muted red visual theme.
+- Hamburger menu with a separate mall availability page.
 
 ## ParkBot Examples
 

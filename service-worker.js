@@ -1,4 +1,4 @@
-const CACHE_NAME = "bloompark-ai-v3";
+const CACHE_NAME = "bloompark-ai-v4";
 const APP_ASSETS = [
   "./",
   "./index.html",
