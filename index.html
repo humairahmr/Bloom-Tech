@@ -131,6 +131,11 @@
           </div>
           <div class="chatbot-window" role="region" aria-label="ParkBot conversation">
             <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
+            <div class="voice-controls" aria-label="ParkBot voice controls">
+              <button class="voice-button active" id="speakToggle" type="button">Voice replies on</button>
+              <button class="voice-button" id="listenButton" type="button">Use microphone</button>
+              <button class="voice-button" id="stopSpeech" type="button">Stop voice</button>
+            </div>
             <div class="chat-suggestions" aria-label="Suggested questions">
               <button type="button" data-prompt="Find accessible parking near Watsons">Accessible near Watsons</button>
               <button type="button" data-prompt="Should I wait or go to another mall?">Wait or leave?</button>
@@ -239,6 +244,7 @@
       </button>
     </template>
 
+    <script src="config.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

@@ -106,8 +106,14 @@ const installApp = document.querySelector("#installApp");
 const chatForm = document.querySelector("#chatForm");
 const chatInput = document.querySelector("#chatInput");
 const chatMessages = document.querySelector("#chatMessages");
+const speakToggle = document.querySelector("#speakToggle");
+const listenButton = document.querySelector("#listenButton");
+const stopSpeech = document.querySelector("#stopSpeech");
 const sensorUrl = new URLSearchParams(window.location.search).get("sensorUrl");
+const appConfig = window.BLOOMPARK_CONFIG || {};
 let deferredInstallPrompt = null;
+let voiceRepliesEnabled = true;
+let recognition = null;
 
 function formatTime(date) {
   return new Intl.DateTimeFormat("en-MY", {
@@ -383,6 +389,57 @@ function addChatMessage(sender, text) {
   node.append(label, body);
   chatMessages.append(node);
   chatMessages.scrollTop = chatMessages.scrollHeight;
+
+  if (sender === "bot") {
+    speakText(text);
+  }
+}
+
+function speakText(text) {
+  if (!voiceRepliesEnabled || !("speechSynthesis" in window)) return;
+
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "en-MY";
+  utterance.rate = 0.95;
+  utterance.pitch = 1;
+  window.speechSynthesis.speak(utterance);
+}
+
+function setupSpeechRecognition() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if (!SpeechRecognition) {
+    listenButton.disabled = true;
+    listenButton.textContent = "Microphone unavailable";
+    return;
+  }
+
+  recognition = new SpeechRecognition();
+  recognition.lang = "en-MY";
+  recognition.interimResults = false;
+  recognition.continuous = false;
+
+  recognition.addEventListener("start", () => {
+    listenButton.textContent = "Listening...";
+    listenButton.classList.add("active");
+  });
+
+  recognition.addEventListener("end", () => {
+    listenButton.textContent = "Use microphone";
+    listenButton.classList.remove("active");
+  });
+
+  recognition.addEventListener("result", (event) => {
+    const transcript = event.results[0][0].transcript;
+    chatInput.value = transcript;
+    handleChatSubmit(transcript);
+    chatInput.value = "";
+  });
+
+  recognition.addEventListener("error", () => {
+    addChatMessage("bot", "I could not hear clearly. Please try the microphone again or type your message.");
+  });
 }
 
 function applyChatPreferences(message) {
@@ -429,6 +486,12 @@ function buildChatResponse(message) {
   const best = latestRecommendations[0];
   const prediction = predictWait();
   const malls = rankMalls();
+
+  if (text.includes("api key") || text.includes("api")) {
+    return appConfig.AI_API_KEY
+      ? "I can see that a demo API key value is configured in config.js. For production, move it to a backend server so users cannot inspect it in the browser."
+      : "Your demo API key slot is in config.js under BLOOMPARK_CONFIG.AI_API_KEY. Keep it empty unless this is only local and private. For production, put the real key on a backend server.";
+  }
 
   if (text.includes("sos") || text.includes("emergency") || text.includes("security")) {
     const selected = bays.find((bay) => bay.id === selectedBayId) || best;
@@ -643,6 +706,24 @@ chatForm.addEventListener("submit", (event) => {
 document.querySelectorAll(".chat-suggestions button").forEach((button) => {
   button.addEventListener("click", () => handleChatSubmit(button.dataset.prompt));
 });
+speakToggle.addEventListener("click", () => {
+  voiceRepliesEnabled = !voiceRepliesEnabled;
+  speakToggle.textContent = voiceRepliesEnabled ? "Voice replies on" : "Voice replies off";
+  speakToggle.classList.toggle("active", voiceRepliesEnabled);
+  if (!voiceRepliesEnabled && "speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+});
+listenButton.addEventListener("click", () => {
+  if (recognition) {
+    recognition.start();
+  }
+});
+stopSpeech.addEventListener("click", () => {
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+});
 
 window.addEventListener("beforeinstallprompt", (event) => {
   event.preventDefault();
@@ -676,5 +757,6 @@ setInterval(() => {
 }, 4200);
 
 runRecommendationFlow();
+setupSpeechRecognition();
 addChatMessage("bot", "Hi, I am ParkBot. Tell me what you need, for example: accessible parking near Watsons, EV charging, wait or leave, another mall, or SOS.");
 connectSensorGateway();

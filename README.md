@@ -41,6 +41,7 @@ parking sensors.
 - Live sensor stream simulation with optional WebSocket gateway integration.
 - PWA app metadata, offline cache, and install prompt support.
 - ParkBot chatbot for user interaction with the recommendation engine.
+- ParkBot voice replies and browser microphone input when supported.
 
 ## ParkBot Examples
 
@@ -51,6 +52,33 @@ Try asking:
 - `Should I wait or go to another mall?`
 - `Is my parking bay safe?`
 - `Send SOS with my parking location`
+
+## Voice Chat
+
+ParkBot can speak its replies using the browser's built-in speech synthesis.
+Use these buttons in the chatbot panel:
+
+- `Voice replies on/off` controls spoken responses.
+- `Use microphone` lets you speak your question if your browser supports speech
+  recognition.
+- `Stop voice` stops the current spoken response.
+
+Chrome and Edge usually support these browser voice APIs best.
+
+## API Key
+
+For local demos only, put a temporary API key in `config.js`:
+
+```js
+window.BLOOMPARK_CONFIG = {
+  AI_API_KEY: "paste-demo-key-here",
+  AI_API_ENDPOINT: ""
+};
+```
+
+Important: any key inside `config.js` is visible to users because this is a
+frontend app. For a real deployment, keep the API key on a backend server and
+let the browser call your backend instead.
 
 ## Sensor Gateway
 

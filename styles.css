@@ -311,12 +311,14 @@ h2 {
   color: #dff4ee;
 }
 
+.voice-controls,
 .chat-suggestions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
+.voice-button,
 .chat-suggestions button {
   min-height: 34px;
   padding: 0 10px;
@@ -325,6 +327,17 @@ h2 {
   color: var(--accent-strong);
   background: #eefaf6;
   cursor: pointer;
+}
+
+.voice-button.active {
+  color: #ffffff;
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.voice-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
 }
 
 .chat-form {
