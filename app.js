@@ -1,14 +1,80 @@
-const bays = Array.from({ length: 24 }, (_, index) => {
-  const zone = index < 12 ? "A" : "B";
-  const number = String((index % 12) + 1).padStart(2, "0");
+const destinations = {
+  supermarket: { entrance: "South", elevator: "E2", section: "B", label: "Supermarket" },
+  pharmacy: { entrance: "North", elevator: "E1", section: "A", label: "Watsons / Pharmacy" },
+  cinema: { entrance: "West", elevator: "E3", section: "B", label: "Cinema" },
+  foodcourt: { entrance: "East", elevator: "E2", section: "A", label: "Food court" },
+  department: { entrance: "North", elevator: "E1", section: "A", label: "Department store" },
+  evhub: { entrance: "West", elevator: "E3", section: "B", label: "EV charging hub" },
+};
+
+const tripProfiles = {
+  elderly: { walk: 0.32, entrance: 0.18, elevator: 0.2, access: 0.2, ev: 0.02, covered: 0.06, crowd: 0.02 },
+  wheelchair: { walk: 0.24, entrance: 0.13, elevator: 0.2, access: 0.32, ev: 0.01, covered: 0.06, crowd: 0.04 },
+  family: { walk: 0.22, entrance: 0.18, elevator: 0.14, access: 0.12, ev: 0.02, covered: 0.14, crowd: 0.18 },
+  bulky: { walk: 0.24, entrance: 0.2, elevator: 0.18, access: 0.16, ev: 0.02, covered: 0.12, crowd: 0.08 },
+  quick: { walk: 0.34, entrance: 0.3, elevator: 0.06, access: 0.04, ev: 0.01, covered: 0.05, crowd: 0.2 },
+  ev: { walk: 0.12, entrance: 0.12, elevator: 0.08, access: 0.06, ev: 0.46, covered: 0.08, crowd: 0.08 },
+  general: { walk: 0.25, entrance: 0.2, elevator: 0.12, access: 0.1, ev: 0.04, covered: 0.12, crowd: 0.17 },
+};
+
+const sectionHistory = {
+  A: { averageVisit: 76, currentAverage: 69, turnover: 8, peakLoad: 0.72 },
+  B: { averageVisit: 92, currentAverage: 81, turnover: 6, peakLoad: 0.8 },
+};
+
+const nearbyMalls = [
+  { name: "Bloom Mall", travel: 0, occupancy: 0.68, stores: ["Watsons", "Jaya Grocer", "Guardian", "Uniqlo", "TGV Cinema"] },
+  { name: "Metro Square", travel: 7, occupancy: 0.51, stores: ["Watsons", "Guardian", "TGV Cinema"] },
+  { name: "Riverside Galleria", travel: 9, occupancy: 0.43, stores: ["Jaya Grocer", "Watsons", "Uniqlo"] },
+  { name: "CityPoint", travel: 12, occupancy: 0.36, stores: ["Guardian", "Uniqlo"] },
+];
+
+const bayMeta = [
+  ["A-01", "North", "E1", 42, true, false, true, false],
+  ["A-02", "North", "E1", 48, true, false, true, false],
+  ["A-03", "North", "E1", 60, false, false, true, false],
+  ["A-04", "East", "E2", 52, false, false, true, false],
+  ["A-05", "East", "E2", 65, true, false, true, false],
+  ["A-06", "East", "E2", 70, false, false, false, true],
+  ["A-07", "North", "E1", 82, false, false, true, false],
+  ["A-08", "North", "E1", 88, false, false, true, false],
+  ["A-09", "East", "E2", 75, true, false, true, false],
+  ["A-10", "East", "E2", 96, false, false, true, false],
+  ["A-11", "North", "E1", 104, false, false, true, false],
+  ["A-12", "North", "E1", 112, false, false, false, true],
+  ["B-01", "South", "E2", 38, true, false, true, false],
+  ["B-02", "South", "E2", 44, true, false, true, false],
+  ["B-03", "South", "E2", 58, false, false, true, false],
+  ["B-04", "West", "E3", 50, false, true, true, false],
+  ["B-05", "West", "E3", 62, false, true, true, false],
+  ["B-06", "West", "E3", 74, false, true, false, false],
+  ["B-07", "South", "E2", 84, true, false, true, false],
+  ["B-08", "South", "E2", 92, false, false, true, false],
+  ["B-09", "West", "E3", 78, false, true, true, false],
+  ["B-10", "West", "E3", 98, false, false, true, false],
+  ["B-11", "South", "E2", 106, false, false, true, false],
+  ["B-12", "West", "E3", 118, false, false, false, true],
+];
+
+const bays = bayMeta.map(([id, entrance, elevator, walkMeters, accessible, evCharger, covered, restricted], index) => {
   const seededStates = ["free", "occupied", "free", "reserved", "free", "occupied"];
+  const section = id.slice(0, 1);
 
   return {
-    id: `${zone}-${number}`,
-    sensorId: `S-${zone}${number}`,
-    state: seededStates[index % seededStates.length],
+    id,
+    section,
+    sensorId: `S-${id.replace("-", "")}`,
+    entrance,
+    elevator,
+    walkMeters,
+    accessible,
+    evCharger,
+    covered,
+    restricted,
+    state: restricted ? "restricted" : seededStates[index % seededStates.length],
     battery: 82 + (index % 8) * 2,
     signal: 72 + (index % 6) * 4,
+    duration: 18 + (index % 9) * 11,
     updatedAt: new Date(),
   };
 });
@@ -16,16 +82,17 @@ const bays = Array.from({ length: 24 }, (_, index) => {
 const feed = [];
 const alerts = [
   {
-    title: "North entrance counter calibrated",
-    detail: "Loop detector and camera count are aligned.",
+    title: "AI layer connected to existing parking APIs",
+    detail: "Using mocked ANPR, PGS, occupancy, store directory, and payment data.",
     level: "info",
     time: new Date(),
   },
 ];
 
 let streamActive = true;
-let revenue = 1240;
 let gatewayMode = "simulator";
+let selectedBayId = null;
+let latestRecommendations = [];
 
 const garageMap = document.querySelector("#garageMap");
 const bayTemplate = document.querySelector("#bayTemplate");
@@ -33,7 +100,14 @@ const sensorFeed = document.querySelector("#sensorFeed");
 const alertsList = document.querySelector("#alertsList");
 const toggleStream = document.querySelector("#toggleStream");
 const randomize = document.querySelector("#randomize");
+const runAdvisor = document.querySelector("#runAdvisor");
+const sosButton = document.querySelector("#sosButton");
+const installApp = document.querySelector("#installApp");
+const chatForm = document.querySelector("#chatForm");
+const chatInput = document.querySelector("#chatInput");
+const chatMessages = document.querySelector("#chatMessages");
 const sensorUrl = new URLSearchParams(window.location.search).get("sensorUrl");
+let deferredInstallPrompt = null;
 
 function formatTime(date) {
   return new Intl.DateTimeFormat("en-MY", {
@@ -49,9 +123,122 @@ function readableState(state) {
     occupied: "Occupied",
     reserved: "Reserved",
     fault: "Sensor fault",
+    restricted: "Restricted lane",
   };
 
   return labels[state];
+}
+
+function getInputs() {
+  return {
+    tripType: document.querySelector("#tripType").value,
+    destination: document.querySelector("#destination").value,
+    waitTolerance: Number(document.querySelector("#waitTolerance").value),
+    storeNeed: document.querySelector("#storeNeed").value,
+  };
+}
+
+function sectionOccupancy(section) {
+  const sectionBays = bays.filter((bay) => bay.section === section && !bay.restricted);
+  const unavailable = sectionBays.filter((bay) => ["occupied", "reserved", "fault"].includes(bay.state)).length;
+  return unavailable / sectionBays.length;
+}
+
+function scoreBay(bay, inputs) {
+  const destination = destinations[inputs.destination];
+  const weights = tripProfiles[inputs.tripType];
+  const distanceScore = Math.max(0, 1 - bay.walkMeters / 130);
+  const entranceScore = bay.entrance === destination.entrance ? 1 : 0.45;
+  const elevatorScore = bay.elevator === destination.elevator ? 1 : 0.5;
+  const accessScore = bay.accessible ? 1 : inputs.tripType === "wheelchair" ? 0 : 0.45;
+  const evScore = bay.evCharger ? 1 : inputs.tripType === "ev" ? 0 : 0.4;
+  const coveredScore = bay.covered ? 1 : 0.35;
+  const crowdScore = 1 - sectionOccupancy(bay.section);
+  const rawScore =
+    distanceScore * weights.walk +
+    entranceScore * weights.entrance +
+    elevatorScore * weights.elevator +
+    accessScore * weights.access +
+    evScore * weights.ev +
+    coveredScore * weights.covered +
+    crowdScore * weights.crowd;
+
+  return Math.round(rawScore * 100);
+}
+
+function explainBay(bay, inputs) {
+  const destination = destinations[inputs.destination];
+  const reasons = [];
+
+  if (bay.accessible) reasons.push("accessible");
+  if (bay.evCharger) reasons.push("EV charger");
+  if (bay.covered) reasons.push("covered");
+  if (bay.entrance === destination.entrance) reasons.push(`near ${destination.entrance} entrance`);
+  if (bay.elevator === destination.elevator) reasons.push(`near ${destination.elevator}`);
+
+  return reasons.slice(0, 3).join(", ") || "balanced distance, coverage, and crowding";
+}
+
+function recommendBays() {
+  const inputs = getInputs();
+  latestRecommendations = bays
+    .filter((bay) => bay.state === "free")
+    .map((bay) => ({
+      ...bay,
+      score: scoreBay(bay, inputs),
+      reason: explainBay(bay, inputs),
+    }))
+    .sort((a, b) => b.score - a.score || a.walkMeters - b.walkMeters)
+    .slice(0, 5);
+
+  selectedBayId = latestRecommendations[0]?.id ?? selectedBayId;
+  return latestRecommendations;
+}
+
+function predictWait() {
+  const inputs = getInputs();
+  const destination = destinations[inputs.destination];
+  const section = destination.section;
+  const history = sectionHistory[section];
+  const occupancy = sectionOccupancy(section);
+  const occupiedDurations = bays
+    .filter((bay) => bay.section === section && bay.state === "occupied")
+    .map((bay) => bay.duration);
+  const maturity = occupiedDurations.length
+    ? occupiedDurations.reduce((sum, duration) => sum + duration, 0) / occupiedDurations.length
+    : history.currentAverage;
+  const minutes = Math.max(2, Math.round((history.averageVisit - maturity) / history.turnover + occupancy * 11 + history.peakLoad * 4));
+  const shouldWait = minutes <= inputs.waitTolerance;
+
+  return {
+    section,
+    minutes,
+    shouldWait,
+    message: shouldWait
+      ? `Estimated space available in approximately ${minutes} minutes. Waiting is reasonable for Section ${section}.`
+      : `Estimated wait is ${minutes} minutes. Recommend checking another mall or a lower-occupancy section.`,
+  };
+}
+
+function rankMalls() {
+  const inputs = getInputs();
+
+  return nearbyMalls
+    .map((mall) => {
+      const hasStore = mall.stores.includes(inputs.storeNeed);
+      const score = Math.round((hasStore ? 45 : 0) + (1 - mall.occupancy) * 35 + Math.max(0, 20 - mall.travel) * 1);
+      return { ...mall, hasStore, score };
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 4);
+}
+
+function getTripLabel(value) {
+  return document.querySelector(`#tripType option[value="${value}"]`)?.textContent ?? value;
+}
+
+function getDestinationLabel(value) {
+  return destinations[value]?.label ?? value;
 }
 
 function renderGarage() {
@@ -60,9 +247,10 @@ function renderGarage() {
   bays.forEach((bay) => {
     const node = bayTemplate.content.firstElementChild.cloneNode(true);
     node.classList.add(bay.state);
+    if (bay.id === selectedBayId) node.classList.add("recommended");
     node.querySelector(".bay-id").textContent = bay.id;
-    node.querySelector(".bay-state").textContent = readableState(bay.state);
-    node.querySelector(".bay-sensor").textContent = `${bay.sensorId} | ${bay.signal}% signal`;
+    node.querySelector(".bay-state").textContent = bay.id === selectedBayId ? "AI pick" : readableState(bay.state);
+    node.querySelector(".bay-sensor").textContent = `${bay.sensorId} | ${bay.walkMeters}m`;
     node.setAttribute("aria-label", `${bay.id}, ${readableState(bay.state)}, sensor ${bay.sensorId}`);
     node.addEventListener("click", () => cycleBayState(bay.id));
     garageMap.append(node);
@@ -70,21 +258,88 @@ function renderGarage() {
 }
 
 function renderStats() {
-  const occupied = bays.filter((bay) => bay.state === "occupied").length;
-  const reserved = bays.filter((bay) => bay.state === "reserved").length;
-  const faults = bays.filter((bay) => bay.state === "fault").length;
-  const available = bays.length - occupied - reserved - faults;
-  const occupancyRate = Math.round(((occupied + reserved) / bays.length) * 100);
-  const healthyRate = Math.round(((bays.length - faults) / bays.length) * 100);
+  const activeBays = bays.filter((bay) => !bay.restricted);
+  const occupied = activeBays.filter((bay) => bay.state === "occupied").length;
+  const reserved = activeBays.filter((bay) => bay.state === "reserved").length;
+  const faults = activeBays.filter((bay) => bay.state === "fault").length;
+  const available = activeBays.length - occupied - reserved - faults;
+  const occupancyRate = Math.round(((occupied + reserved) / activeBays.length) * 100);
+  const best = latestRecommendations[0];
+  const prediction = predictWait();
 
   document.querySelector("#occupancyRate").textContent = `${occupancyRate}%`;
-  document.querySelector("#occupiedCount").textContent = `${occupied + reserved} of ${bays.length} bays occupied or reserved`;
+  document.querySelector("#occupiedCount").textContent = `${occupied + reserved} of ${activeBays.length} active bays occupied or reserved`;
   document.querySelector("#availableCount").textContent = available;
-  document.querySelector("#availableTrend").textContent = available < 5 ? "Capacity is tight" : "Live feed active";
-  document.querySelector("#sensorHealth").textContent = `${healthyRate}%`;
-  document.querySelector("#offlineCount").textContent = faults ? `${faults} sensor${faults === 1 ? "" : "s"} need attention` : "No offline sensors";
-  document.querySelector("#revenue").textContent = `RM ${revenue.toLocaleString("en-MY")}`;
+  document.querySelector("#availableTrend").textContent = available < 5 ? "Capacity is tight" : "PGS feed active";
+  document.querySelector("#bestScore").textContent = best ? best.score : 0;
+  document.querySelector("#bestBayLabel").textContent = best ? `${best.id} | ${best.reason}` : "Run the advisor";
+  document.querySelector("#waitDecision").textContent = prediction.shouldWait ? "Wait" : "Leave";
+  document.querySelector("#waitSummary").textContent = `Section ${prediction.section}: ${prediction.minutes} min`;
   document.querySelector("#lastSync").textContent = `${gatewayMode} | ${formatTime(new Date())}`;
+}
+
+function renderRecommendations() {
+  const list = latestRecommendations.length ? latestRecommendations : recommendBays();
+  document.querySelector("#recommendationList").replaceChildren(
+    ...list.map((bay, index) => {
+      const node = document.createElement("button");
+      node.className = "recommendation-item";
+      node.type = "button";
+      node.innerHTML = `
+        <strong>#${index + 1} ${bay.id} <span>${bay.score}</span></strong>
+        <small>${bay.reason}</small>
+        <small>${bay.walkMeters}m walk | ${bay.entrance} entrance | ${bay.elevator}</small>
+      `;
+      node.addEventListener("click", () => {
+        selectedBayId = bay.id;
+        renderAll();
+      });
+      return node;
+    }),
+  );
+}
+
+function renderPrediction() {
+  const prediction = predictWait();
+  const card = document.querySelector("#predictionCard");
+  card.className = `prediction-card ${prediction.shouldWait ? "good" : "warning"}`;
+  card.innerHTML = `
+    <strong>${prediction.shouldWait ? "Wait is worthwhile" : "Better option likely"}</strong>
+    <span>${prediction.message}</span>
+    <small>Heuristic uses current duration, historical visit duration, time load, and live occupancy.</small>
+  `;
+}
+
+function renderMalls() {
+  document.querySelector("#mallList").replaceChildren(
+    ...rankMalls().map((mall, index) => {
+      const node = document.createElement("div");
+      node.className = "mall-item";
+      node.innerHTML = `
+        <strong>#${index + 1} ${mall.name} <span>${mall.score}</span></strong>
+        <small>${mall.hasStore ? "Has requested store" : "Store not available"} | ${Math.round(mall.occupancy * 100)}% occupied | ${mall.travel} min away</small>
+      `;
+      return node;
+    }),
+  );
+}
+
+function renderSafety() {
+  const selected = bays.find((bay) => bay.id === selectedBayId) || latestRecommendations[0];
+  const card = document.querySelector("#safetyCard");
+
+  if (!selected) {
+    card.innerHTML = "<strong>No bay selected</strong><span>Run the AI advisor to check lane safety and SOS location.</span>";
+    return;
+  }
+
+  const restrictedNearby = selected.restricted || bays.some((bay) => bay.section === selected.section && bay.restricted && Math.abs(Number(bay.id.slice(2)) - Number(selected.id.slice(2))) <= 1);
+  card.className = `safety-card ${restrictedNearby ? "unsafe" : "safe"}`;
+  card.innerHTML = `
+    <strong>${restrictedNearby ? "Emergency lane warning" : "Safe to navigate"}</strong>
+    <span>${restrictedNearby ? `${selected.id} is close to a fire lane or restricted zone. Choose another bay.` : `${selected.id} is clear of mocked emergency and restricted zones.`}</span>
+    <small>Location for SOS: Bloom Mall, Section ${selected.section}, Bay ${selected.id}</small>
+  `;
 }
 
 function renderFeed() {
@@ -115,9 +370,121 @@ function renderAlerts() {
   );
 }
 
-function render() {
+function addChatMessage(sender, text) {
+  const node = document.createElement("div");
+  node.className = `chat-message ${sender}`;
+
+  const label = document.createElement("strong");
+  label.textContent = sender === "bot" ? "ParkBot" : "You";
+
+  const body = document.createElement("span");
+  body.textContent = text;
+
+  node.append(label, body);
+  chatMessages.append(node);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function applyChatPreferences(message) {
+  const text = message.toLowerCase();
+  const tripMatch = [
+    ["wheelchair", "wheelchair"],
+    ["pwd", "wheelchair"],
+    ["elderly", "elderly"],
+    ["family", "family"],
+    ["children", "family"],
+    ["bulky", "bulky"],
+    ["groceries", "bulky"],
+    ["quick", "quick"],
+    ["errand", "quick"],
+    ["ev", "ev"],
+    ["charger", "ev"],
+  ].find(([keyword]) => text.includes(keyword));
+  const destinationMatch = [
+    ["watsons", "pharmacy"],
+    ["pharmacy", "pharmacy"],
+    ["supermarket", "supermarket"],
+    ["grocery", "supermarket"],
+    ["cinema", "cinema"],
+    ["movie", "cinema"],
+    ["food", "foodcourt"],
+    ["restaurant", "foodcourt"],
+    ["department", "department"],
+    ["ev", "evhub"],
+  ].find(([keyword]) => text.includes(keyword));
+  const storeMatch = ["Watsons", "Jaya Grocer", "Guardian", "Uniqlo", "TGV Cinema"].find((store) =>
+    text.includes(store.toLowerCase()),
+  );
+
+  if (tripMatch) document.querySelector("#tripType").value = tripMatch[1];
+  if (destinationMatch) document.querySelector("#destination").value = destinationMatch[1];
+  if (storeMatch) document.querySelector("#storeNeed").value = storeMatch;
+}
+
+function buildChatResponse(message) {
+  applyChatPreferences(message);
+  recommendBays();
+  const text = message.toLowerCase();
+  const inputs = getInputs();
+  const best = latestRecommendations[0];
+  const prediction = predictWait();
+  const malls = rankMalls();
+
+  if (text.includes("sos") || text.includes("emergency") || text.includes("security")) {
+    const selected = bays.find((bay) => bay.id === selectedBayId) || best;
+    alerts.unshift({
+      title: "SOS prepared from chatbot",
+      detail: `Ready to share Bloom Mall, Section ${selected?.section ?? "unknown"}, Bay ${selected?.id ?? "not selected"} with mall security.`,
+      level: "critical",
+      time: new Date(),
+    });
+    renderAlerts();
+    return `I can share your location with mall security: Bloom Mall, Section ${selected?.section ?? "unknown"}, Bay ${selected?.id ?? "not selected"}. Use the SOS button to confirm.`;
+  }
+
+  if (text.includes("wait") || text.includes("leave") || text.includes("full")) {
+    return `${prediction.message} Your max wait is ${inputs.waitTolerance} minutes, so my current decision is: ${prediction.shouldWait ? "wait" : "choose another option"}.`;
+  }
+
+  if (text.includes("mall") || text.includes("another") || text.includes("alternative")) {
+    const mall = malls[0];
+    return `Best mall option: ${mall.name}. Score ${mall.score}/100, ${Math.round(mall.occupancy * 100)}% occupied, ${mall.travel} minutes away, and ${mall.hasStore ? `it has ${inputs.storeNeed}` : `it may not have ${inputs.storeNeed}`}.`;
+  }
+
+  if (text.includes("safe") || text.includes("lane") || text.includes("fire") || text.includes("restricted")) {
+    const selected = bays.find((bay) => bay.id === selectedBayId) || best;
+    const restrictedNearby = selected
+      ? selected.restricted || bays.some((bay) => bay.section === selected.section && bay.restricted && Math.abs(Number(bay.id.slice(2)) - Number(selected.id.slice(2))) <= 1)
+      : false;
+    return selected
+      ? `${selected.id} is ${restrictedNearby ? "close to a restricted emergency lane, so I recommend picking another bay." : "clear of the mocked emergency and restricted zones."}`
+      : "Run a recommendation first, then I can check the selected bay for emergency lane risk.";
+  }
+
+  if (!best) {
+    return "I cannot find a free bay in the current sensor snapshot. I recommend checking nearby mall alternatives or increasing your wait tolerance.";
+  }
+
+  return `For ${getTripLabel(inputs.tripType)} going to ${getDestinationLabel(inputs.destination)}, I recommend ${best.id}. Score ${best.score}/100 because it is ${best.reason}. The walk is about ${best.walkMeters}m via the ${best.entrance} entrance.`;
+}
+
+function handleChatSubmit(message) {
+  const trimmed = message.trim();
+  if (!trimmed) return;
+
+  addChatMessage("user", trimmed);
+  const response = buildChatResponse(trimmed);
+  renderAll();
+  addChatMessage("bot", response);
+}
+
+function renderAll() {
   renderGarage();
   renderStats();
+  renderRecommendations();
+  renderPrediction();
+  renderMalls();
+  renderSafety();
   renderFeed();
   renderAlerts();
 }
@@ -128,6 +495,7 @@ function recordSensorEvent(bay, nextState) {
   bay.updatedAt = new Date();
   bay.signal = Math.max(18, Math.min(99, bay.signal + Math.round(Math.random() * 12 - 6)));
   bay.battery = Math.max(5, bay.battery - (Math.random() > 0.75 ? 1 : 0));
+  bay.duration = nextState === "occupied" && previous !== "occupied" ? 0 : bay.duration + 3;
 
   feed.unshift({
     bayId: bay.id,
@@ -136,10 +504,6 @@ function recordSensorEvent(bay, nextState) {
     battery: bay.battery,
     time: bay.updatedAt,
   });
-
-  if (nextState === "occupied" && previous !== "occupied") {
-    revenue += 4;
-  }
 
   if (bay.signal < 30 || bay.battery < 18 || nextState === "fault") {
     alerts.unshift({
@@ -154,23 +518,27 @@ function recordSensorEvent(bay, nextState) {
 function cycleBayState(bayId) {
   const order = ["free", "occupied", "reserved", "fault"];
   const bay = bays.find((item) => item.id === bayId);
+  if (!bay || bay.restricted) return;
   const nextState = order[(order.indexOf(bay.state) + 1) % order.length];
   recordSensorEvent(bay, nextState);
-  render();
+  recommendBays();
+  renderAll();
 }
 
 function simulateSensorEvent() {
-  const bay = bays[Math.floor(Math.random() * bays.length)];
+  const liveBays = bays.filter((bay) => !bay.restricted);
+  const bay = liveBays[Math.floor(Math.random() * liveBays.length)];
   const weightedStates = ["free", "free", "occupied", "occupied", "reserved", "fault"];
   const nextState = weightedStates[Math.floor(Math.random() * weightedStates.length)];
   recordSensorEvent(bay, nextState);
-  render();
+  recommendBays();
+  renderAll();
 }
 
 function applySensorPayload(payload) {
   const bay = bays.find((item) => item.id === payload.bayId || item.sensorId === payload.sensorId);
 
-  if (!bay || !["free", "occupied", "reserved", "fault"].includes(payload.state)) {
+  if (!bay || bay.restricted || !["free", "occupied", "reserved", "fault"].includes(payload.state)) {
     return;
   }
 
@@ -184,13 +552,12 @@ function applySensorPayload(payload) {
 
   recordSensorEvent(bay, payload.state);
   gatewayMode = "sensor gateway";
-  render();
+  recommendBays();
+  renderAll();
 }
 
 function connectSensorGateway() {
-  if (!sensorUrl) {
-    return;
-  }
+  if (!sensorUrl) return;
 
   const socket = new WebSocket(sensorUrl);
   gatewayMode = "connecting";
@@ -227,8 +594,22 @@ function connectSensorGateway() {
       level: "warning",
       time: new Date(),
     });
-    render();
+    renderAll();
   });
+}
+
+function runRecommendationFlow() {
+  recommendBays();
+  const best = latestRecommendations[0];
+  if (best) {
+    alerts.unshift({
+      title: `AI recommends ${best.id}`,
+      detail: `${best.reason}. Score ${best.score}/100 for the selected trip.`,
+      level: "info",
+      time: new Date(),
+    });
+  }
+  renderAll();
 }
 
 toggleStream.addEventListener("click", () => {
@@ -239,12 +620,61 @@ toggleStream.addEventListener("click", () => {
 });
 
 randomize.addEventListener("click", simulateSensorEvent);
+runAdvisor.addEventListener("click", runRecommendationFlow);
+document.querySelector("#tripType").addEventListener("change", runRecommendationFlow);
+document.querySelector("#destination").addEventListener("change", runRecommendationFlow);
+document.querySelector("#waitTolerance").addEventListener("change", runRecommendationFlow);
+document.querySelector("#storeNeed").addEventListener("change", runRecommendationFlow);
+sosButton.addEventListener("click", () => {
+  const selected = bays.find((bay) => bay.id === selectedBayId) || latestRecommendations[0];
+  alerts.unshift({
+    title: "SOS location shared",
+    detail: `Mall security notified: Bloom Mall, Section ${selected?.section ?? "unknown"}, Bay ${selected?.id ?? "not selected"}.`,
+    level: "critical",
+    time: new Date(),
+  });
+  renderAlerts();
+});
+chatForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  handleChatSubmit(chatInput.value);
+  chatInput.value = "";
+});
+document.querySelectorAll(".chat-suggestions button").forEach((button) => {
+  button.addEventListener("click", () => handleChatSubmit(button.dataset.prompt));
+});
+
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  installApp.disabled = false;
+});
+
+installApp.addEventListener("click", async () => {
+  if (!deferredInstallPrompt) {
+    addChatMessage("bot", "This app is ready as a PWA. If your browser supports install, use the browser install option from the address bar or menu.");
+    return;
+  }
+
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+});
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js").catch(() => {
+      addChatMessage("bot", "Offline app caching is unavailable in this browser context, but the parking assistant still works.");
+    });
+  });
+}
 
 setInterval(() => {
   if (streamActive) {
     simulateSensorEvent();
   }
-}, 3200);
+}, 4200);
 
-render();
+runRecommendationFlow();
+addChatMessage("bot", "Hi, I am ParkBot. Tell me what you need, for example: accessible parking near Watsons, EV charging, wait or leave, another mall, or SOS.");
 connectSensorGateway();

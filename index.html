@@ -3,7 +3,9 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>BloomPark Smart Parking</title>
+    <meta name="theme-color" content="#147d73">
+    <title>BloomPark AI Smart Parking</title>
+    <link rel="manifest" href="manifest.webmanifest">
     <link rel="stylesheet" href="styles.css">
   </head>
   <body>
@@ -12,38 +14,91 @@
         <div class="brand">
           <span class="brand-mark" aria-hidden="true">P</span>
           <div>
-            <strong>BloomPark</strong>
-            <span>Smart Parking</span>
+            <strong>BloomPark AI</strong>
+            <span>Decision layer for mall parking</span>
           </div>
         </div>
         <nav class="nav-list" aria-label="Dashboard sections">
-          <a class="active" href="#overview">Overview</a>
-          <a href="#garage">Garage Map</a>
-          <a href="#sensors">Sensors</a>
-          <a href="#alerts">Alerts</a>
+          <a class="active" href="#advisor">AI Advisor</a>
+          <a href="#recommendations">Ranked Bays</a>
+          <a href="#prediction">Wait Prediction</a>
+          <a href="#malls">Mall Alternatives</a>
+          <a href="#safety">Safety</a>
+          <a href="#garage">Live Map</a>
+          <a href="#chatbot">Chatbot</a>
         </nav>
         <div class="gateway-status">
           <span class="pulse" aria-hidden="true"></span>
           <div>
-            <strong>Gateway online</strong>
+            <strong>Sensor gateway</strong>
             <span id="lastSync">Syncing...</span>
           </div>
         </div>
       </aside>
 
       <main class="main-content">
-        <header class="topbar" id="overview">
+        <header class="topbar" id="advisor">
           <div>
-            <p class="eyebrow">Connected parking operations</p>
-            <h1>Smart Parking Management System</h1>
+            <p class="eyebrow">Beyond availability</p>
+            <h1>Where should this driver park?</h1>
+            <p class="subhead">This prototype treats ANPR, ticketless parking, PGS, occupancy, and payment as existing mall APIs, then adds the AI decision layer on top.</p>
           </div>
           <div class="topbar-actions">
             <button class="icon-button" id="toggleStream" type="button" aria-label="Pause live sensor stream" title="Pause live sensor stream">
               <span aria-hidden="true">||</span>
             </button>
+            <button class="icon-button" id="installApp" type="button" aria-label="Install app" title="Install app">
+              <span aria-hidden="true">+</span>
+            </button>
             <button class="primary-button" id="randomize" type="button">Simulate sensor event</button>
           </div>
         </header>
+
+        <section class="advisor-panel" aria-label="Parking recommendation controls">
+          <label>
+            Trip type
+            <select id="tripType">
+              <option value="elderly">Elderly passenger</option>
+              <option value="wheelchair">Wheelchair / PWD</option>
+              <option value="family">Family with children</option>
+              <option value="bulky">Bulky shopping</option>
+              <option value="quick">Quick errand</option>
+              <option value="ev">EV charging</option>
+              <option value="general">General shopping</option>
+            </select>
+          </label>
+          <label>
+            Destination
+            <select id="destination">
+              <option value="supermarket">Supermarket</option>
+              <option value="pharmacy">Watsons / Pharmacy</option>
+              <option value="cinema">Cinema</option>
+              <option value="foodcourt">Food court</option>
+              <option value="department">Department store</option>
+              <option value="evhub">EV charging hub</option>
+            </select>
+          </label>
+          <label>
+            Max wait
+            <select id="waitTolerance">
+              <option value="5">5 minutes</option>
+              <option value="10" selected>10 minutes</option>
+              <option value="15">15 minutes</option>
+              <option value="20">20 minutes</option>
+            </select>
+          </label>
+          <label>
+            Nearby store needed
+            <select id="storeNeed">
+              <option value="Watsons">Watsons</option>
+              <option value="Jaya Grocer">Jaya Grocer</option>
+              <option value="Guardian">Guardian</option>
+              <option value="Uniqlo">Uniqlo</option>
+              <option value="TGV Cinema">TGV Cinema</option>
+            </select>
+          </label>
+          <button class="primary-button" id="runAdvisor" type="button">Run AI recommendation</button>
+        </section>
 
         <section class="stats-grid" aria-label="Parking overview">
           <article class="metric">
@@ -57,22 +112,76 @@
             <small id="availableTrend">Live feed active</small>
           </article>
           <article class="metric">
-            <span>Sensor health</span>
-            <strong id="sensorHealth">0%</strong>
-            <small id="offlineCount">No offline sensors</small>
+            <span>Best AI score</span>
+            <strong id="bestScore">0</strong>
+            <small id="bestBayLabel">No recommendation yet</small>
           </article>
           <article class="metric">
-            <span>Today revenue</span>
-            <strong id="revenue">RM 0</strong>
-            <small>Estimated from active sessions</small>
+            <span>Wait decision</span>
+            <strong id="waitDecision">Check</strong>
+            <small id="waitSummary">Run the advisor</small>
           </article>
+        </section>
+
+        <section class="chatbot-panel" id="chatbot" aria-labelledby="chatbotTitle">
+          <div class="chatbot-copy">
+            <p class="eyebrow">User assistant</p>
+            <h2 id="chatbotTitle">ParkBot</h2>
+            <p>Ask for a parking bay, wait estimate, safer route, EV charger, accessible parking, or another mall.</p>
+          </div>
+          <div class="chatbot-window" role="region" aria-label="ParkBot conversation">
+            <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
+            <div class="chat-suggestions" aria-label="Suggested questions">
+              <button type="button" data-prompt="Find accessible parking near Watsons">Accessible near Watsons</button>
+              <button type="button" data-prompt="Should I wait or go to another mall?">Wait or leave?</button>
+              <button type="button" data-prompt="I need EV charging">EV charging</button>
+              <button type="button" data-prompt="Send SOS with my parking location">SOS</button>
+            </div>
+            <form class="chat-form" id="chatForm">
+              <label class="sr-only" for="chatInput">Message ParkBot</label>
+              <input id="chatInput" type="text" autocomplete="off" placeholder="Ask ParkBot where you should park...">
+              <button class="primary-button" type="submit">Send</button>
+            </form>
+          </div>
+        </section>
+
+        <section class="decision-grid">
+          <section class="decision-panel" id="recommendations" aria-labelledby="recommendationTitle">
+            <div class="section-heading compact">
+              <div>
+                <p class="eyebrow">Weighted recommendation engine</p>
+                <h2 id="recommendationTitle">Ranked Parking Bays</h2>
+              </div>
+            </div>
+            <div class="recommendation-list" id="recommendationList"></div>
+          </section>
+
+          <section class="decision-panel" id="prediction" aria-labelledby="predictionTitle">
+            <div class="section-heading compact">
+              <div>
+                <p class="eyebrow">Predictive availability</p>
+                <h2 id="predictionTitle">Wait or Leave?</h2>
+              </div>
+            </div>
+            <div class="prediction-card" id="predictionCard"></div>
+          </section>
+
+          <section class="decision-panel" id="malls" aria-labelledby="mallTitle">
+            <div class="section-heading compact">
+              <div>
+                <p class="eyebrow">Cross-mall optimization</p>
+                <h2 id="mallTitle">Nearby Mall Alternatives</h2>
+              </div>
+            </div>
+            <div class="mall-list" id="mallList"></div>
+          </section>
         </section>
 
         <section class="work-area">
           <section class="garage-panel" id="garage" aria-labelledby="garageTitle">
             <div class="section-heading">
               <div>
-                <p class="eyebrow">Zone A and B</p>
+                <p class="eyebrow">Mock PGS and bay sensors</p>
                 <h2 id="garageTitle">Live Parking Bay Map</h2>
               </div>
               <div class="legend" aria-label="Parking bay legend">
@@ -80,16 +189,28 @@
                 <span><i class="busy"></i>Occupied</span>
                 <span><i class="reserved"></i>Reserved</span>
                 <span><i class="fault"></i>Fault</span>
+                <span><i class="restricted"></i>Restricted</span>
               </div>
             </div>
             <div class="garage-map" id="garageMap" aria-live="polite"></div>
           </section>
 
           <aside class="side-panel">
+            <section class="safety-panel" id="safety" aria-labelledby="safetyTitle">
+              <div class="section-heading compact">
+                <div>
+                  <p class="eyebrow">Safety layer</p>
+                  <h2 id="safetyTitle">Emergency Tools</h2>
+                </div>
+              </div>
+              <div class="safety-card" id="safetyCard"></div>
+              <button class="danger-button" id="sosButton" type="button">SOS: Share parking location</button>
+            </section>
+
             <section class="sensor-panel" id="sensors" aria-labelledby="sensorTitle">
               <div class="section-heading compact">
                 <div>
-                  <p class="eyebrow">IoT layer</p>
+                  <p class="eyebrow">Existing infrastructure API</p>
                   <h2 id="sensorTitle">Sensor Feed</h2>
                 </div>
               </div>

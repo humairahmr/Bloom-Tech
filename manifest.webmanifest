@@ -1,0 +1,18 @@
+{
+  "name": "BloomPark AI",
+  "short_name": "BloomPark",
+  "description": "AI-powered smart parking assistant for mall parking decisions.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f7fb",
+  "theme_color": "#147d73",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
