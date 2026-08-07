@@ -3,6 +3,10 @@
 AI-powered smart parking prototype that integrates with existing mall parking
 systems instead of replacing them.
 
+The current app is chatbot-first: ParkBot is the main interaction surface. Users
+ask questions naturally, and ParkBot searches the mock parking, sensor, store,
+safety, and mall data before updating the dashboard.
+
 Existing systems answer "Where can I park?" BloomPark AI answers:
 
 - Which parking bay is best for this user?
@@ -27,6 +31,33 @@ The prototype uses mocked APIs for ANPR, ticketless entry, Parking Guidance
 System occupancy, mall directories, historical parking duration, and live
 parking sensors.
 
+## Backend Setup
+
+The app now includes a small Node backend in `dev-server.js`. It serves the app
+and exposes:
+
+- `GET /api/health`
+- `POST /api/chat`
+
+Create a `.env` file from `.env.example`:
+
+```text
+PORT=5173
+OPENAI_API_KEY=your-api-key-here
+OPENAI_MODEL=gpt-4o-mini
+```
+
+Then start the backend:
+
+```text
+npm start
+```
+
+You can also run `node dev-server.js` directly.
+
+The browser app calls `/api/chat`. The API key stays on the backend and is not
+sent to the browser.
+
 ## Prototype Features
 
 - Ranked AI parking bay recommendations for elderly passengers, wheelchair/PWD
@@ -42,12 +73,17 @@ parking sensors.
 - PWA app metadata, offline cache, and install prompt support.
 - ParkBot chatbot for user interaction with the recommendation engine.
 - ParkBot voice replies and browser microphone input when supported.
+- Sarawak flag-inspired yellow, black, and red visual theme.
 
 ## ParkBot Examples
 
 Try asking:
 
 - `Find accessible parking near Watsons`
+- `Show free covered bays in Section B`
+- `Which sensors have low signal or faults?`
+- `Which mall has Watsons and the easiest parking?`
+- `Is bay B-11 safe?`
 - `I need EV charging`
 - `Should I wait or go to another mall?`
 - `Is my parking bay safe?`
@@ -67,18 +103,20 @@ Chrome and Edge usually support these browser voice APIs best.
 
 ## API Key
 
-For local demos only, put a temporary API key in `config.js`:
+Put your API key in a backend `.env` file:
+
+```text
+OPENAI_API_KEY=your-api-key-here
+```
+
+Do not put real API keys in `config.js`, `app.js`, or any frontend file. The
+frontend only needs this browser-safe setting:
 
 ```js
 window.BLOOMPARK_CONFIG = {
-  AI_API_KEY: "paste-demo-key-here",
-  AI_API_ENDPOINT: ""
+  AI_API_ENDPOINT: "/api/chat"
 };
 ```
-
-Important: any key inside `config.js` is visible to users because this is a
-frontend app. For a real deployment, keep the API key on a backend server and
-let the browser call your backend instead.
 
 ## Sensor Gateway
 

@@ -478,6 +478,111 @@ function applyChatPreferences(message) {
   if (storeMatch) document.querySelector("#storeNeed").value = storeMatch;
 }
 
+function parseBayId(message) {
+  const match = message.toUpperCase().match(/\b[AB]-?\d{1,2}\b/);
+  if (!match) return null;
+
+  const raw = match[0].replace("-", "");
+  return `${raw[0]}-${raw.slice(1).padStart(2, "0")}`;
+}
+
+function describeBay(bay) {
+  return `${bay.id}: ${readableState(bay.state)}, ${bay.walkMeters}m walk, ${bay.entrance} entrance, ${bay.elevator}, ${bay.accessible ? "accessible" : "standard"}, ${bay.evCharger ? "EV charger" : "no EV charger"}, ${bay.covered ? "covered" : "uncovered"}, sensor ${bay.signal}% signal and ${bay.battery}% battery`;
+}
+
+function findBaysFromQuery(message) {
+  const text = message.toLowerCase();
+  let matches = bays.filter((bay) => !bay.restricted);
+  const requestedSection = text.match(/\bsection\s*([ab])\b/)?.[1]?.toUpperCase();
+
+  if (requestedSection) matches = matches.filter((bay) => bay.section === requestedSection);
+  if (text.includes("free") || text.includes("available") || text.includes("empty")) matches = matches.filter((bay) => bay.state === "free");
+  if (text.includes("occupied") || text.includes("taken")) matches = matches.filter((bay) => bay.state === "occupied");
+  if (text.includes("reserved")) matches = matches.filter((bay) => bay.state === "reserved");
+  if (text.includes("fault") || text.includes("offline")) matches = matches.filter((bay) => bay.state === "fault");
+  if (text.includes("covered")) matches = matches.filter((bay) => bay.covered);
+  if (text.includes("uncovered")) matches = matches.filter((bay) => !bay.covered);
+  if (text.includes("accessible") || text.includes("wheelchair") || text.includes("pwd")) matches = matches.filter((bay) => bay.accessible);
+  if (text.includes("ev") || text.includes("charger") || text.includes("charging")) matches = matches.filter((bay) => bay.evCharger);
+  if (text.includes("north")) matches = matches.filter((bay) => bay.entrance === "North");
+  if (text.includes("south")) matches = matches.filter((bay) => bay.entrance === "South");
+  if (text.includes("east")) matches = matches.filter((bay) => bay.entrance === "East");
+  if (text.includes("west")) matches = matches.filter((bay) => bay.entrance === "West");
+
+  return matches.sort((a, b) => a.walkMeters - b.walkMeters);
+}
+
+function summarizeBays(matches, emptyText = "I could not find matching bays in the mock data.") {
+  if (!matches.length) return emptyText;
+
+  const visible = matches.slice(0, 6).map(describeBay).join(" | ");
+  const suffix = matches.length > 6 ? ` I found ${matches.length} total, showing the nearest 6.` : "";
+  return `${visible}.${suffix}`;
+}
+
+function getSectionSummary(section) {
+  const sectionBays = bays.filter((bay) => bay.section === section && !bay.restricted);
+  const free = sectionBays.filter((bay) => bay.state === "free").length;
+  const occupied = sectionBays.filter((bay) => bay.state === "occupied").length;
+  const reserved = sectionBays.filter((bay) => bay.state === "reserved").length;
+  const faults = sectionBays.filter((bay) => bay.state === "fault").length;
+  const occupancy = Math.round(sectionOccupancy(section) * 100);
+
+  return `Section ${section}: ${free} free, ${occupied} occupied, ${reserved} reserved, ${faults} sensor fault, ${occupancy}% occupancy.`;
+}
+
+function browseMockData(message) {
+  const text = message.toLowerCase();
+  const bayId = parseBayId(message);
+
+  if (bayId) {
+    const bay = bays.find((item) => item.id === bayId);
+    if (!bay) return `I searched the mock bay list, but ${bayId} does not exist.`;
+
+    selectedBayId = bay.id;
+    const nearbyRestricted = bay.restricted || bays.some((item) => item.section === bay.section && item.restricted && Math.abs(Number(item.id.slice(2)) - Number(bay.id.slice(2))) <= 1);
+    return `${describeBay(bay)}. Safety check: ${nearbyRestricted ? "near a restricted or emergency lane, so choose another bay." : "clear of mocked restricted lanes."}`;
+  }
+
+  if (text.includes("sensor") || text.includes("signal") || text.includes("battery") || text.includes("fault") || text.includes("offline")) {
+    const weakSensors = bays
+      .filter((bay) => bay.state === "fault" || bay.signal < 35 || bay.battery < 20)
+      .sort((a, b) => a.signal - b.signal || a.battery - b.battery);
+    return weakSensors.length
+      ? `I found ${weakSensors.length} sensor issue(s): ${weakSensors.map((bay) => `${bay.sensorId} at ${bay.id} (${readableState(bay.state)}, ${bay.signal}% signal, ${bay.battery}% battery)`).join("; ")}.`
+      : "I searched the sensor mock data. No bay sensors are currently below the signal or battery threshold.";
+  }
+
+  if (text.includes("section a") || text.includes("section b")) {
+    const section = text.includes("section a") ? "A" : "B";
+    return `${getSectionSummary(section)} ${summarizeBays(findBaysFromQuery(message), "No bays matched your section filters.")}`;
+  }
+
+  if (text.includes("how many") || text.includes("count") || text.includes("occupancy")) {
+    const activeBays = bays.filter((bay) => !bay.restricted);
+    const free = activeBays.filter((bay) => bay.state === "free").length;
+    const occupied = activeBays.filter((bay) => bay.state === "occupied").length;
+    const reserved = activeBays.filter((bay) => bay.state === "reserved").length;
+    const faults = activeBays.filter((bay) => bay.state === "fault").length;
+    return `I counted the live mock bays: ${free} free, ${occupied} occupied, ${reserved} reserved, ${faults} with sensor faults. ${getSectionSummary("A")} ${getSectionSummary("B")}`;
+  }
+
+  if (text.includes("store") || text.includes("watsons") || text.includes("guardian") || text.includes("uniqlo") || text.includes("jaya") || text.includes("tgv")) {
+    const mallLines = rankMalls().map((mall) => `${mall.name}: ${mall.hasStore ? `has ${getInputs().storeNeed}` : `does not list ${getInputs().storeNeed}`}, ${Math.round(mall.occupancy * 100)}% occupied, ${mall.travel} min away, score ${mall.score}`);
+    return `I searched the mock mall directory and parking data. ${mallLines.join(" | ")}.`;
+  }
+
+  if (text.includes("show") || text.includes("list") || text.includes("which") || text.includes("find") || text.includes("where")) {
+    const matches = findBaysFromQuery(message);
+    if (matches.length) {
+      selectedBayId = matches[0].id;
+    }
+    return summarizeBays(matches);
+  }
+
+  return null;
+}
+
 function buildChatResponse(message) {
   applyChatPreferences(message);
   recommendBays();
@@ -488,9 +593,12 @@ function buildChatResponse(message) {
   const malls = rankMalls();
 
   if (text.includes("api key") || text.includes("api")) {
-    return appConfig.AI_API_KEY
-      ? "I can see that a demo API key value is configured in config.js. For production, move it to a backend server so users cannot inspect it in the browser."
-      : "Your demo API key slot is in config.js under BLOOMPARK_CONFIG.AI_API_KEY. Keep it empty unless this is only local and private. For production, put the real key on a backend server.";
+    return "The API key now belongs in the backend .env file as OPENAI_API_KEY. The browser only calls /api/chat, so users cannot inspect the real key in frontend JavaScript.";
+  }
+
+  const browsedAnswer = browseMockData(message);
+  if (browsedAnswer) {
+    return browsedAnswer;
   }
 
   if (text.includes("sos") || text.includes("emergency") || text.includes("security")) {
@@ -531,12 +639,123 @@ function buildChatResponse(message) {
   return `For ${getTripLabel(inputs.tripType)} going to ${getDestinationLabel(inputs.destination)}, I recommend ${best.id}. Score ${best.score}/100 because it is ${best.reason}. The walk is about ${best.walkMeters}m via the ${best.entrance} entrance.`;
 }
 
-function handleChatSubmit(message) {
+function getChatContext() {
+  const inputs = getInputs();
+  const best = latestRecommendations[0] || null;
+  const prediction = predictWait();
+  const selected = bays.find((bay) => bay.id === selectedBayId) || best;
+
+  return {
+    userPreferences: {
+      tripType: getTripLabel(inputs.tripType),
+      destination: getDestinationLabel(inputs.destination),
+      waitToleranceMinutes: inputs.waitTolerance,
+      requestedStore: inputs.storeNeed,
+    },
+    recommendation: best
+      ? {
+          bayId: best.id,
+          score: best.score,
+          reason: best.reason,
+          walkMeters: best.walkMeters,
+          entrance: best.entrance,
+          elevator: best.elevator,
+          accessible: best.accessible,
+          evCharger: best.evCharger,
+          covered: best.covered,
+        }
+      : null,
+    waitPrediction: prediction,
+    selectedLocation: selected
+      ? {
+          mall: "Bloom Mall",
+          section: selected.section,
+          bayId: selected.id,
+          restricted: selected.restricted,
+        }
+      : null,
+    mallAlternatives: rankMalls().map((mall) => ({
+      name: mall.name,
+      score: mall.score,
+      travelMinutes: mall.travel,
+      occupancyPercent: Math.round(mall.occupancy * 100),
+      hasRequestedStore: mall.hasStore,
+    })),
+    liveAvailability: {
+      availableBays: bays.filter((bay) => bay.state === "free").length,
+      occupiedBays: bays.filter((bay) => bay.state === "occupied").length,
+      sensorFaults: bays.filter((bay) => bay.state === "fault").length,
+    },
+    mockData: {
+      sections: ["A", "B"].map((section) => ({
+        section,
+        summary: getSectionSummary(section),
+        occupancyPercent: Math.round(sectionOccupancy(section) * 100),
+      })),
+      bays: bays.map((bay) => ({
+        id: bay.id,
+        section: bay.section,
+        state: bay.state,
+        entrance: bay.entrance,
+        elevator: bay.elevator,
+        walkMeters: bay.walkMeters,
+        accessible: bay.accessible,
+        evCharger: bay.evCharger,
+        covered: bay.covered,
+        restricted: bay.restricted,
+        sensorId: bay.sensorId,
+        battery: bay.battery,
+        signal: bay.signal,
+        currentDurationMinutes: bay.duration,
+      })),
+      malls: nearbyMalls,
+      destinations,
+      sectionHistory,
+    },
+  };
+}
+
+async function requestBackendChat(message) {
+  const endpoint = appConfig.AI_API_ENDPOINT || "/api/chat";
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      message,
+      context: getChatContext(),
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Backend chat unavailable: ${response.status}`);
+  }
+
+  const data = await response.json();
+
+  if (!data.reply) {
+    throw new Error("Backend chat response was empty");
+  }
+
+  return data.reply;
+}
+
+async function handleChatSubmit(message) {
   const trimmed = message.trim();
   if (!trimmed) return;
 
   addChatMessage("user", trimmed);
-  const response = buildChatResponse(trimmed);
+  applyChatPreferences(trimmed);
+  recommendBays();
+  let response;
+
+  try {
+    response = await requestBackendChat(trimmed);
+  } catch {
+    response = buildChatResponse(trimmed);
+  }
+
   renderAll();
   addChatMessage("bot", response);
 }

@@ -1,0 +1,9 @@
+{
+  "name": "bloompark-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI-powered smart parking app with a local Node backend.",
+  "scripts": {
+    "start": "node dev-server.js"
+  }
+}

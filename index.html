@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#147d73">
+    <meta name="theme-color" content="#f6c800">
     <title>BloomPark AI Smart Parking</title>
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="stylesheet" href="styles.css">
@@ -39,9 +39,9 @@
       <main class="main-content">
         <header class="topbar" id="advisor">
           <div>
-            <p class="eyebrow">Beyond availability</p>
-            <h1>Where should this driver park?</h1>
-            <p class="subhead">This prototype treats ANPR, ticketless parking, PGS, occupancy, and payment as existing mall APIs, then adds the AI decision layer on top.</p>
+            <p class="eyebrow">Sarawak smart mobility</p>
+            <h1>Ask ParkBot first.</h1>
+            <p class="subhead">ParkBot browses the mock mall, bay, sensor, store, safety, and prediction data, then updates the app around the user's question.</p>
           </div>
           <div class="topbar-actions">
             <button class="icon-button" id="toggleStream" type="button" aria-label="Pause live sensor stream" title="Pause live sensor stream">
@@ -53,6 +53,34 @@
             <button class="primary-button" id="randomize" type="button">Simulate sensor event</button>
           </div>
         </header>
+
+        <section class="chatbot-panel main-attraction" id="chatbot" aria-labelledby="chatbotTitle">
+          <div class="chatbot-copy">
+            <p class="eyebrow">Main attraction</p>
+            <h2 id="chatbotTitle">ParkBot</h2>
+            <p>Ask anything. ParkBot searches the mock parking data and can select trip preferences, recommend bays, inspect sensors, compare malls, check restricted lanes, and prepare SOS guidance.</p>
+          </div>
+          <div class="chatbot-window" role="region" aria-label="ParkBot conversation">
+            <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
+            <div class="voice-controls" aria-label="ParkBot voice controls">
+              <button class="voice-button active" id="speakToggle" type="button">Voice replies on</button>
+              <button class="voice-button" id="listenButton" type="button">Use microphone</button>
+              <button class="voice-button" id="stopSpeech" type="button">Stop voice</button>
+            </div>
+            <div class="chat-suggestions" aria-label="Suggested questions">
+              <button type="button" data-prompt="Find accessible parking near Watsons">Accessible near Watsons</button>
+              <button type="button" data-prompt="Show free covered bays in Section B">Free covered bays</button>
+              <button type="button" data-prompt="Which sensors have low signal or faults?">Sensor health</button>
+              <button type="button" data-prompt="Which mall has Watsons and the easiest parking?">Compare malls</button>
+              <button type="button" data-prompt="Is bay B-11 safe?">Check a bay</button>
+            </div>
+            <form class="chat-form" id="chatForm">
+              <label class="sr-only" for="chatInput">Message ParkBot</label>
+              <input id="chatInput" type="text" autocomplete="off" placeholder="Ask ParkBot where you should park...">
+              <button class="primary-button" type="submit">Send</button>
+            </form>
+          </div>
+        </section>
 
         <section class="advisor-panel" aria-label="Parking recommendation controls">
           <label>
@@ -121,33 +149,6 @@
             <strong id="waitDecision">Check</strong>
             <small id="waitSummary">Run the advisor</small>
           </article>
-        </section>
-
-        <section class="chatbot-panel" id="chatbot" aria-labelledby="chatbotTitle">
-          <div class="chatbot-copy">
-            <p class="eyebrow">User assistant</p>
-            <h2 id="chatbotTitle">ParkBot</h2>
-            <p>Ask for a parking bay, wait estimate, safer route, EV charger, accessible parking, or another mall.</p>
-          </div>
-          <div class="chatbot-window" role="region" aria-label="ParkBot conversation">
-            <div class="chat-messages" id="chatMessages" aria-live="polite"></div>
-            <div class="voice-controls" aria-label="ParkBot voice controls">
-              <button class="voice-button active" id="speakToggle" type="button">Voice replies on</button>
-              <button class="voice-button" id="listenButton" type="button">Use microphone</button>
-              <button class="voice-button" id="stopSpeech" type="button">Stop voice</button>
-            </div>
-            <div class="chat-suggestions" aria-label="Suggested questions">
-              <button type="button" data-prompt="Find accessible parking near Watsons">Accessible near Watsons</button>
-              <button type="button" data-prompt="Should I wait or go to another mall?">Wait or leave?</button>
-              <button type="button" data-prompt="I need EV charging">EV charging</button>
-              <button type="button" data-prompt="Send SOS with my parking location">SOS</button>
-            </div>
-            <form class="chat-form" id="chatForm">
-              <label class="sr-only" for="chatInput">Message ParkBot</label>
-              <input id="chatInput" type="text" autocomplete="off" placeholder="Ask ParkBot where you should park...">
-              <button class="primary-button" type="submit">Send</button>
-            </form>
-          </div>
         </section>
 
         <section class="decision-grid">
