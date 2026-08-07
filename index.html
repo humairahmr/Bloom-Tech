@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>BloomPark Smart Parking</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Main navigation">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">P</span>
+          <div>
+            <strong>BloomPark</strong>
+            <span>Smart Parking</span>
+          </div>
+        </div>
+        <nav class="nav-list" aria-label="Dashboard sections">
+          <a class="active" href="#overview">Overview</a>
+          <a href="#garage">Garage Map</a>
+          <a href="#sensors">Sensors</a>
+          <a href="#alerts">Alerts</a>
+        </nav>
+        <div class="gateway-status">
+          <span class="pulse" aria-hidden="true"></span>
+          <div>
+            <strong>Gateway online</strong>
+            <span id="lastSync">Syncing...</span>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar" id="overview">
+          <div>
+            <p class="eyebrow">Connected parking operations</p>
+            <h1>Smart Parking Management System</h1>
+          </div>
+          <div class="topbar-actions">
+            <button class="icon-button" id="toggleStream" type="button" aria-label="Pause live sensor stream" title="Pause live sensor stream">
+              <span aria-hidden="true">||</span>
+            </button>
+            <button class="primary-button" id="randomize" type="button">Simulate sensor event</button>
+          </div>
+        </header>
+
+        <section class="stats-grid" aria-label="Parking overview">
+          <article class="metric">
+            <span>Occupancy</span>
+            <strong id="occupancyRate">0%</strong>
+            <small id="occupiedCount">0 of 0 bays occupied</small>
+          </article>
+          <article class="metric">
+            <span>Available bays</span>
+            <strong id="availableCount">0</strong>
+            <small id="availableTrend">Live feed active</small>
+          </article>
+          <article class="metric">
+            <span>Sensor health</span>
+            <strong id="sensorHealth">0%</strong>
+            <small id="offlineCount">No offline sensors</small>
+          </article>
+          <article class="metric">
+            <span>Today revenue</span>
+            <strong id="revenue">RM 0</strong>
+            <small>Estimated from active sessions</small>
+          </article>
+        </section>
+
+        <section class="work-area">
+          <section class="garage-panel" id="garage" aria-labelledby="garageTitle">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Zone A and B</p>
+                <h2 id="garageTitle">Live Parking Bay Map</h2>
+              </div>
+              <div class="legend" aria-label="Parking bay legend">
+                <span><i class="free"></i>Free</span>
+                <span><i class="busy"></i>Occupied</span>
+                <span><i class="reserved"></i>Reserved</span>
+                <span><i class="fault"></i>Fault</span>
+              </div>
+            </div>
+            <div class="garage-map" id="garageMap" aria-live="polite"></div>
+          </section>
+
+          <aside class="side-panel">
+            <section class="sensor-panel" id="sensors" aria-labelledby="sensorTitle">
+              <div class="section-heading compact">
+                <div>
+                  <p class="eyebrow">IoT layer</p>
+                  <h2 id="sensorTitle">Sensor Feed</h2>
+                </div>
+              </div>
+              <div class="feed-list" id="sensorFeed"></div>
+            </section>
+
+            <section class="alerts-panel" id="alerts" aria-labelledby="alertsTitle">
+              <div class="section-heading compact">
+                <div>
+                  <p class="eyebrow">Operations</p>
+                  <h2 id="alertsTitle">Alerts</h2>
+                </div>
+              </div>
+              <div class="alerts-list" id="alertsList"></div>
+            </section>
+          </aside>
+        </section>
+      </main>
+    </div>
+
+    <template id="bayTemplate">
+      <button class="bay" type="button">
+        <span class="bay-id"></span>
+        <span class="bay-state"></span>
+        <span class="bay-sensor"></span>
+      </button>
+    </template>
+
+    <script src="app.js"></script>
+  </body>
+</html>
