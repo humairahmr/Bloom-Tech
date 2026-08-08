@@ -176,6 +176,8 @@ button {
 .soft-panel,
 .metric,
 .page-heading,
+.navigation-panel,
+.navigation-card,
 .mall-card {
   border: 1px solid var(--line);
   border-radius: 24px;
@@ -185,18 +187,17 @@ button {
 
 .hero-panel {
   display: grid;
-  grid-template-columns: minmax(240px, 0.36fr) minmax(0, 1fr);
-  gap: 18px;
-  min-height: 560px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
   padding: 18px;
 }
 
 .hero-copy {
   display: grid;
-  align-content: end;
+  align-content: start;
   gap: 12px;
-  min-height: 100%;
-  padding: 28px;
+  min-height: 220px;
+  padding: 26px;
   border-radius: 20px;
   color: #ffffff;
   background:
@@ -247,6 +248,7 @@ h2 {
 
 .page-heading {
   padding: 28px;
+  max-width: 860px;
 }
 
 .page-heading p {
@@ -257,6 +259,29 @@ h2 {
   display: grid;
   grid-template-rows: minmax(320px, 1fr) auto auto auto;
   gap: 12px;
+  max-width: 900px;
+}
+
+.navigation-panel {
+  display: grid;
+  gap: 12px;
+  width: min(900px, 100%);
+}
+
+.navigation-card {
+  display: grid;
+  gap: 8px;
+  padding: 18px;
+}
+
+.navigation-card strong {
+  font-size: 1.08rem;
+}
+
+.nav-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .chat-messages {
@@ -407,10 +432,247 @@ label {
   grid-template-columns: repeat(4, minmax(180px, 1fr));
 }
 
+.mall-map-panel {
+  display: grid;
+  gap: 12px;
+  width: min(1180px, 100%);
+}
+
+.map-toggle {
+  display: inline-flex;
+  gap: 8px;
+  padding: 6px;
+  width: fit-content;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #fffaf0;
+}
+
+.map-toggle-button {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  color: var(--muted);
+  background: transparent;
+}
+
+.map-toggle-button.active {
+  color: var(--charcoal);
+  background: var(--gold-soft);
+}
+
+.map-status {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.map-stage {
+  position: relative;
+  min-height: 360px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: #fffaf0;
+}
+
+.google-map-view,
+.mock-map-view {
+  width: 100%;
+  min-height: 360px;
+}
+
+.google-map-view {
+  background: linear-gradient(135deg, #efe7ce, #fffdf7);
+}
+
+.mock-map-view {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 249, 232, 0.92)),
+    repeating-linear-gradient(
+      90deg,
+      rgba(32, 29, 26, 0.05) 0,
+      rgba(32, 29, 26, 0.05) 1px,
+      transparent 1px,
+      transparent 42px
+  );
+}
+
+.mock-map {
+  display: grid;
+  gap: 12px;
+}
+
+.mock-map-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+}
+
+.mall-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mall-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 0.82rem;
+}
+
+.mall-chip.active {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+
+.parking-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 220px);
+  gap: 14px;
+  align-items: stretch;
+}
+
+.parking-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.82);
+}
+
+.parking-bay,
+.parking-legend-card {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #ffffff;
+}
+
+.parking-bay {
+  display: grid;
+  gap: 4px;
+  min-height: 68px;
+  padding: 10px;
+  text-align: left;
+}
+
+.parking-bay strong,
+.parking-bay span {
+  display: block;
+}
+
+.parking-bay strong {
+  font-size: 0.82rem;
+}
+
+.parking-bay span {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.parking-bay.free { background: rgba(63, 127, 76, 0.09); }
+.parking-bay.occupied { background: rgba(184, 58, 52, 0.1); }
+.parking-bay.reserved { background: rgba(58, 52, 45, 0.1); }
+.parking-bay.fault { background: rgba(155, 161, 166, 0.16); }
+.parking-bay.restricted { background: rgba(32, 29, 26, 0.08); }
+
+.parking-legend-card {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  align-content: start;
+}
+
+.map-placeholder {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 10px;
+  min-height: 360px;
+  padding: 22px;
+  color: var(--muted);
+}
+
+.map-placeholder strong {
+  color: var(--charcoal);
+  font-size: 1rem;
+}
+
+.map-placeholder code {
+  padding: 0 4px;
+  border-radius: 6px;
+  background: rgba(230, 184, 0, 0.16);
+}
+
+.parking-legend-card strong {
+  font-size: 0.92rem;
+}
+
+.parking-legend-list {
+  display: grid;
+  gap: 8px;
+}
+
+.parking-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.parking-swatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+}
+
+.parking-swatch.free { background: var(--free); }
+.parking-swatch.occupied { background: var(--busy); }
+.parking-swatch.reserved { background: var(--reserved); }
+.parking-swatch.fault { background: var(--fault); }
+.parking-swatch.restricted { background: var(--restricted); }
+
+.assistant-page {
+  justify-items: center;
+}
+
+.assistant-page .hero-panel {
+  width: min(900px, 100%);
+}
+
+.availability-page {
+  justify-items: start;
+}
+
 .soft-panel,
 .metric,
 .mall-card {
   padding: 18px;
+}
+
+button.mall-card {
+  cursor: pointer;
+  text-align: left;
+}
+
+button.mall-card:hover {
+  border-color: var(--gold);
 }
 
 .metric {
@@ -606,13 +868,15 @@ small,
 }
 
 @media (max-width: 1040px) {
-  .hero-panel,
   .preference-panel,
   .compact-grid,
   .availability-grid,
-  .mall-availability-list,
   .insight-grid {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .mall-availability-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -630,17 +894,15 @@ small,
     padding-top: 20px;
   }
 
-  .hero-panel,
   .preference-panel,
   .compact-grid,
   .availability-grid,
-  .mall-availability-list,
   .insight-grid {
     grid-template-columns: 1fr;
   }
 
-  .hero-panel {
-    min-height: auto;
+  .mall-availability-list {
+    grid-template-columns: 1fr;
   }
 
   .hero-copy {

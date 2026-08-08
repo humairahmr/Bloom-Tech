@@ -39,12 +39,12 @@
       </nav>
 
       <main class="main-content">
-        <section class="page active" id="assistantPage">
+        <section class="page assistant-page active" id="assistantPage">
           <section class="hero-panel" id="chatbot" aria-labelledby="chatbotTitle">
             <div class="hero-copy">
               <p class="eyebrow">Main interface</p>
               <h1 id="chatbotTitle">Ask ParkBot where to park.</h1>
-              <p>ParkBot searches the mock bay, sensor, mall, store, safety, and prediction data, then updates the app around your question.</p>
+              <p>ParkBot searches the mock parking, sensor, mall, store, safety, and prediction data, then answers in plain language.</p>
             </div>
 
             <div class="chatbot-window" role="region" aria-label="ParkBot conversation">
@@ -68,7 +68,50 @@
             </div>
           </section>
 
-          <section class="preference-panel" aria-label="Parking preference controls">
+          <section class="navigation-panel" id="navigationPanel" hidden aria-labelledby="navigationTitle">
+            <div class="section-heading">
+              <p class="eyebrow">Navigation</p>
+              <h2 id="navigationTitle">Go there</h2>
+            </div>
+            <div class="navigation-card">
+              <strong id="navDestination">No destination selected</strong>
+              <span id="navSummary">Ask ParkBot or pick a mall to start navigation.</span>
+              <div class="nav-actions">
+                <button class="primary-button" id="openMapsButton" type="button">Open Google Maps</button>
+                <button class="secondary-button" id="clearNavigationButton" type="button">Clear</button>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <section class="page availability-page" id="availabilityPage">
+          <section class="page-heading">
+            <p class="eyebrow">Mall availability</p>
+            <h1>Parking at a glance.</h1>
+            <p>See which mall is worth driving to before you commit to a parking search.</p>
+          </section>
+
+          <section class="mall-availability-list" id="mallAvailabilityList" aria-label="Mall parking availability"></section>
+
+          <section class="soft-panel mall-map-panel" aria-labelledby="mallMapTitle">
+            <div class="section-heading">
+              <p class="eyebrow">Map view</p>
+              <h2 id="mallMapTitle">Google Maps or mock parking map</h2>
+            </div>
+            <div class="map-toggle" role="tablist" aria-label="Map mode">
+              <button class="map-toggle-button active" type="button" data-map-mode="google" aria-pressed="true">Google Maps</button>
+              <button class="map-toggle-button" type="button" data-map-mode="mock" aria-pressed="false">Mock map</button>
+            </div>
+            <p class="map-status" id="mapStatus">Choose a mall to center the map.</p>
+            <div class="map-stage">
+              <div class="google-map-view" id="googleMapView" aria-label="Google map" hidden></div>
+              <div class="mock-map-view" id="mockMapView" aria-label="Mock parking map"></div>
+            </div>
+          </section>
+        </section>
+
+        <section class="assistant-aux" hidden aria-hidden="true">
+          <section class="preference-panel" aria-label="Parking recommendation controls">
             <label>
               Trip
               <select id="tripType">
@@ -115,7 +158,7 @@
             <button class="secondary-button" id="randomize" type="button">Simulate sensor</button>
           </section>
 
-          <section class="insight-grid" aria-label="Assistant insights">
+          <section class="insight-grid" aria-label="Parking overview">
             <article class="metric">
               <span>Occupancy</span>
               <strong id="occupancyRate">0%</strong>
@@ -164,18 +207,8 @@
               <button class="danger-button" id="sosButton" type="button">SOS location</button>
             </section>
           </section>
-        </section>
 
-        <section class="page" id="availabilityPage">
-          <section class="page-heading">
-            <p class="eyebrow">Mall availability</p>
-            <h1>Parking at a glance.</h1>
-            <p>See which mall is worth driving to before you commit to a parking search.</p>
-          </section>
-
-          <section class="mall-availability-list" id="mallAvailabilityList" aria-label="Mall parking availability"></section>
-
-          <section class="availability-grid">
+          <section class="visibility-grid">
             <section class="soft-panel" id="malls" aria-labelledby="mallTitle">
               <div class="section-heading">
                 <p class="eyebrow">Alternatives</p>
@@ -200,7 +233,7 @@
             </section>
           </section>
 
-          <section class="compact-grid">
+          <section class="visibility-grid">
             <section class="soft-panel" id="sensors" aria-labelledby="sensorTitle">
               <div class="section-heading">
                 <p class="eyebrow">Sensors</p>

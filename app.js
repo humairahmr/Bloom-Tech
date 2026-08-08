@@ -23,10 +23,10 @@ const sectionHistory = {
 };
 
 const nearbyMalls = [
-  { name: "Bloom Mall", travel: 0, occupancy: 0.68, stores: ["Watsons", "Jaya Grocer", "Guardian", "Uniqlo", "TGV Cinema"] },
-  { name: "Metro Square", travel: 7, occupancy: 0.51, stores: ["Watsons", "Guardian", "TGV Cinema"] },
-  { name: "Riverside Galleria", travel: 9, occupancy: 0.43, stores: ["Jaya Grocer", "Watsons", "Uniqlo"] },
-  { name: "CityPoint", travel: 12, occupancy: 0.36, stores: ["Guardian", "Uniqlo"] },
+  { name: "Bloom Mall", travel: 0, occupancy: 0.68, lat: 1.5531, lng: 110.3592, stores: ["Watsons", "Jaya Grocer", "Guardian", "Uniqlo", "TGV Cinema"] },
+  { name: "Metro Square", travel: 7, occupancy: 0.51, lat: 1.5492, lng: 110.3568, stores: ["Watsons", "Guardian", "TGV Cinema"] },
+  { name: "Riverside Galleria", travel: 9, occupancy: 0.43, lat: 1.5462, lng: 110.3548, stores: ["Jaya Grocer", "Watsons", "Uniqlo"] },
+  { name: "CityPoint", travel: 12, occupancy: 0.36, lat: 1.5426, lng: 110.3529, stores: ["Guardian", "Uniqlo"] },
 ];
 
 const bayMeta = [
@@ -112,11 +112,25 @@ const stopSpeech = document.querySelector("#stopSpeech");
 const menuButton = document.querySelector("#menuButton");
 const navDrawer = document.querySelector("#navDrawer");
 const mallAvailabilityList = document.querySelector("#mallAvailabilityList");
+const googleMapView = document.querySelector("#googleMapView");
+const mockMapView = document.querySelector("#mockMapView");
+const mapStatus = document.querySelector("#mapStatus");
+const mapToggleButtons = document.querySelectorAll(".map-toggle-button");
+const navigationPanel = document.querySelector("#navigationPanel");
+const navDestination = document.querySelector("#navDestination");
+const navSummary = document.querySelector("#navSummary");
+const openMapsButton = document.querySelector("#openMapsButton");
+const clearNavigationButton = document.querySelector("#clearNavigationButton");
 const sensorUrl = new URLSearchParams(window.location.search).get("sensorUrl");
 const appConfig = window.BLOOMPARK_CONFIG || {};
 let deferredInstallPrompt = null;
 let voiceRepliesEnabled = true;
 let recognition = null;
+let navigationTarget = null;
+let mapMode = appConfig.GOOGLE_MAPS_API_KEY ? "google" : "mock";
+let googleMap = null;
+let googleMapMarkers = [];
+let googleMapsLoadPromise = null;
 
 function formatTime(date) {
   return new Intl.DateTimeFormat("en-MY", {
@@ -250,6 +264,331 @@ function getDestinationLabel(value) {
   return destinations[value]?.label ?? value;
 }
 
+function getGoogleMapsUrl(targetName) {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(targetName)}`;
+}
+
+function getActiveMapMall() {
+  if (navigationTarget?.name) {
+    const selected = nearbyMalls.find((mall) => mall.name === navigationTarget.name);
+    if (selected) return selected;
+  }
+
+  return rankMalls()[0] || nearbyMalls[0] || null;
+}
+
+function setMapMode(nextMode) {
+  mapMode = nextMode === "google" ? "google" : "mock";
+
+  mapToggleButtons.forEach((button) => {
+    const active = button.dataset.mapMode === mapMode;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+
+  renderMapView();
+}
+
+function loadGoogleMapsApi() {
+  if (window.google?.maps) {
+    return Promise.resolve(window.google.maps);
+  }
+
+  if (googleMapsLoadPromise) {
+    return googleMapsLoadPromise;
+  }
+
+  const apiKey = appConfig.GOOGLE_MAPS_API_KEY || "";
+
+  if (!apiKey) {
+    return Promise.reject(new Error("Google Maps API key is missing."));
+  }
+
+  googleMapsLoadPromise = new Promise((resolve, reject) => {
+    const callbackName = "__bloomParkGoogleMapsReady";
+
+    window[callbackName] = () => {
+      delete window[callbackName];
+      resolve(window.google.maps);
+    };
+
+    const script = document.createElement("script");
+    script.id = "googleMapsScript";
+    script.async = true;
+    script.defer = true;
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&loading=async&v=weekly&callback=${callbackName}`;
+    script.onerror = () => {
+      delete window[callbackName];
+      googleMapsLoadPromise = null;
+      reject(new Error("Google Maps failed to load."));
+    };
+    document.head.append(script);
+  });
+
+  return googleMapsLoadPromise;
+}
+
+function buildMockMapSummary(mall) {
+  const availability = getMallAvailability(mall);
+  return [
+    { label: "Free bays", value: availability.free, tone: "free" },
+    { label: "Occupied", value: Math.max(0, availability.total - availability.free), tone: "occupied" },
+    { label: "Occupancy", value: `${availability.occupancy}%`, tone: "reserved" },
+    { label: "Travel", value: `${mall.travel} min`, tone: "fault" },
+  ];
+}
+
+function renderMockMap(mall) {
+  const activeMall = mall || getActiveMapMall();
+  if (!mockMapView) return;
+
+  if (!activeMall) {
+    mockMapView.replaceChildren();
+    return;
+  }
+
+  const availability = getMallAvailability(activeMall);
+  const summary = buildMockMapSummary(activeMall);
+  const deck = document.createElement("div");
+  deck.className = "mock-map";
+
+  const chips = document.createElement("div");
+  chips.className = "mall-chip-row";
+  nearbyMalls.forEach((mallItem) => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = `mall-chip${mallItem.name === activeMall.name ? " active" : ""}`;
+    chip.textContent = mallItem.name;
+    chip.addEventListener("click", () => {
+      startNavigation(mallItem, "Selected from mock map", true);
+      setMapMode("mock");
+    });
+    chips.append(chip);
+  });
+
+  const header = document.createElement("div");
+  header.className = "mock-map-header";
+  header.innerHTML = `
+    <div>
+      <strong>${activeMall.name}</strong>
+      <span>${availability.free} of ${availability.total} bays free | ${availability.occupancy}% occupied</span>
+    </div>
+    <span class="mall-chip ${availability.status}">${availability.status === "open" ? "Open" : availability.status === "limited" ? "Limited" : "Full"}</span>
+  `;
+
+  const layout = document.createElement("div");
+  layout.className = "parking-layout";
+
+  const grid = document.createElement("div");
+  grid.className = "parking-grid";
+
+  const zones = [
+    { id: "North wing", state: availability.free > 30 ? "free" : "occupied" },
+    { id: "South wing", state: availability.free > 20 ? "free" : "occupied" },
+    { id: "Accessible", state: availability.free > 10 ? "free" : "reserved" },
+    { id: "EV row", state: activeMall.name === "Bloom Mall" ? "free" : "reserved" },
+    { id: "Covered", state: availability.status === "open" ? "free" : "occupied" },
+    { id: "Exit lane", state: "restricted" },
+  ];
+
+  zones.forEach((zone) => {
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.className = `parking-bay ${zone.state}`;
+    tile.innerHTML = `
+      <strong>${zone.id}</strong>
+      <span>${zone.state === "free" ? "Available" : zone.state === "occupied" ? "Busy" : zone.state === "restricted" ? "Restricted" : "Reserved"}</span>
+    `;
+    tile.addEventListener("click", () => {
+      startNavigation(activeMall, `Selected parking zone ${zone.id}`, true);
+    });
+    grid.append(tile);
+  });
+
+  const legend = document.createElement("div");
+  legend.className = "parking-legend-card";
+  legend.innerHTML = `
+    <strong>Parking snapshot</strong>
+    <span>Mock layout for quick scanning before you navigate.</span>
+  `;
+
+  const legendList = document.createElement("div");
+  legendList.className = "parking-legend-list";
+  summary.forEach((item) => {
+    const row = document.createElement("div");
+    row.className = "parking-legend-item";
+    row.innerHTML = `
+      <span class="parking-swatch ${item.tone}"></span>
+      <strong>${item.value}</strong>
+      <span>${item.label}</span>
+    `;
+    legendList.append(row);
+  });
+
+  legend.append(legendList);
+  layout.append(grid, legend);
+  deck.append(header, chips, layout);
+  mockMapView.replaceChildren(deck);
+}
+
+async function renderGoogleMap(mall) {
+  const activeMall = mall || getActiveMapMall();
+  if (!googleMapView) return;
+
+  if (!activeMall) {
+    googleMapView.replaceChildren();
+    return;
+  }
+
+  googleMapView.hidden = false;
+
+  if (!appConfig.GOOGLE_MAPS_API_KEY) {
+    googleMapView.innerHTML = `
+      <div class="map-placeholder">
+        <strong>Google Maps is ready to connect.</strong>
+        <span>Add <code>GOOGLE_MAPS_API_KEY</code> to <code>config.js</code> to show the live map. The mock map is available right away.</span>
+      </div>
+    `;
+    return;
+  }
+
+  const maps = await loadGoogleMapsApi();
+  const center = { lat: activeMall.lat, lng: activeMall.lng };
+
+  if (!googleMap) {
+    googleMap = new maps.Map(googleMapView, {
+      center,
+      zoom: 15,
+      mapTypeControl: false,
+      streetViewControl: false,
+      fullscreenControl: false,
+      clickableIcons: false,
+      zoomControl: true,
+    });
+  } else {
+    googleMap.setCenter(center);
+  }
+
+  googleMapMarkers.forEach((marker) => marker.setMap(null));
+  googleMapMarkers = nearbyMalls.map((mallItem) => {
+    const marker = new maps.Marker({
+      map: googleMap,
+      position: { lat: mallItem.lat, lng: mallItem.lng },
+      title: mallItem.name,
+    });
+
+    marker.addListener("click", () => {
+      startNavigation(mallItem, "Selected from Google Maps", true);
+      setMapMode("google");
+    });
+
+    return marker;
+  });
+}
+
+function renderMapView() {
+  if (!mapStatus || !googleMapView || !mockMapView) return;
+
+  const activeMall = getActiveMapMall();
+  const modeLabel = mapMode === "google" ? "Google Maps" : "mock map";
+
+  if (!activeMall) {
+    mapStatus.textContent = "Choose a mall to center the map.";
+    return;
+  }
+
+  if (navigationTarget?.name === activeMall.name) {
+    mapStatus.textContent = `Navigation is locked to ${activeMall.name}. ${modeLabel === "Google Maps" ? "Live map directions are available." : "The mock layout mirrors the selected destination."}`;
+  } else {
+    mapStatus.textContent = `Showing ${activeMall.name} in ${modeLabel}. Tap a mall card or map marker to navigate.`;
+  }
+
+  if (mapMode === "google") {
+    mockMapView.hidden = true;
+    googleMapView.hidden = false;
+    renderGoogleMap(activeMall).catch((error) => {
+      googleMapView.innerHTML = `
+        <div class="map-placeholder">
+          <strong>Google Maps could not load.</strong>
+          <span>${error.message}. Switch to the mock map or add a valid key.</span>
+        </div>
+      `;
+    });
+    return;
+  }
+
+  googleMapView.hidden = true;
+  mockMapView.hidden = false;
+  renderMockMap(activeMall);
+}
+
+function setActivePage(pageId) {
+  document.querySelectorAll(".page").forEach((page) => {
+    page.classList.toggle("active", page.id === pageId);
+  });
+  document.querySelectorAll(".nav-link").forEach((link) => {
+    link.classList.toggle("active", link.dataset.page === pageId);
+  });
+}
+
+function findMallByName(message) {
+  const text = message.toLowerCase();
+  return nearbyMalls.find((mall) => text.includes(mall.name.toLowerCase()));
+}
+
+function resolveNavigationTarget(message) {
+  const text = message.toLowerCase();
+  const directMall = findMallByName(message);
+  const wantsNavigation = /(go to|navigate to|take me to|head to|route me to|bring me to|which mall|best mall|mall with|another mall|alternative mall)/.test(text);
+
+  if (directMall) {
+    return directMall;
+  }
+
+  if (wantsNavigation) {
+    return rankMalls()[0] || nearbyMalls[0] || null;
+  }
+
+  return null;
+}
+
+function setNavigationTarget(mall, reason = "Selected destination") {
+  if (!mall) {
+    navigationTarget = null;
+    renderNavigationPanel();
+    renderMapView();
+    return;
+  }
+
+  const availability = getMallAvailability(mall);
+  navigationTarget = {
+    name: mall.name,
+    reason,
+    travelMinutes: mall.travel,
+    freeBays: availability.free,
+    totalBays: availability.total,
+    occupancy: availability.occupancy,
+    status: availability.status,
+    googleMapsUrl: getGoogleMapsUrl(mall.name),
+  };
+
+  renderNavigationPanel();
+  renderMapView();
+}
+
+function startNavigation(mall, reason, openMapsNow = false) {
+  setNavigationTarget(mall, reason);
+  if (!mall) return;
+
+  setActivePage("assistantPage");
+  navDrawer.classList.remove("open");
+  menuButton.setAttribute("aria-expanded", "false");
+
+  if (openMapsNow) {
+    window.open(navigationTarget.googleMapsUrl, "_blank", "noopener");
+  }
+}
+
 function renderGarage() {
   garageMap.replaceChildren();
 
@@ -363,16 +702,37 @@ function renderMallAvailability() {
   mallAvailabilityList.replaceChildren(
     ...nearbyMalls.map((mall) => {
       const availability = getMallAvailability(mall);
-      const node = document.createElement("article");
-      node.className = `mall-card ${availability.status}`;
+      const node = document.createElement("button");
+      node.type = "button";
+      node.className = `mall-card ${availability.status}${navigationTarget?.name === mall.name ? " active" : ""}`;
       node.innerHTML = `
         <strong>${mall.name}<span>${availability.free}</span></strong>
         <span>${availability.free} of ${availability.total} parking bays available</span>
         <span>${availability.occupancy}% occupied | ${mall.travel} min away</span>
+        <span>Tap to navigate</span>
       `;
+      node.addEventListener("click", () => {
+        startNavigation(mall, "Selected from mall availability", true);
+        const reply = `${mall.name} is set as your destination. Parking is ${availability.occupancy}% occupied with ${availability.free} bays available.`;
+        addChatMessage("bot", reply);
+      });
       return node;
     }),
   );
+}
+
+function renderNavigationPanel() {
+  if (!navigationPanel) return;
+
+  if (!navigationTarget) {
+    navigationPanel.hidden = true;
+    return;
+  }
+
+  navigationPanel.hidden = false;
+  navDestination.textContent = navigationTarget.name;
+  navSummary.textContent = `${navigationTarget.freeBays} of ${navigationTarget.totalBays} bays free, ${navigationTarget.occupancy}% occupied, about ${navigationTarget.travelMinutes} min away.`;
+  openMapsButton.disabled = false;
 }
 
 function renderSafety() {
@@ -641,6 +1001,13 @@ function buildChatResponse(message) {
     return "The API key now belongs in the backend .env file as OPENAI_API_KEY. The browser only calls /api/chat, so users cannot inspect the real key in frontend JavaScript.";
   }
 
+  const navigationMall = resolveNavigationTarget(message);
+  if (navigationMall) {
+    startNavigation(navigationMall, "Chosen from chat", true);
+    const availability = getMallAvailability(navigationMall);
+    return `Go to ${navigationMall.name}. It is ${availability.occupancy}% occupied with ${availability.free} bays available, about ${navigationMall.travel} minutes away. I have put you on navigation.`;
+  }
+
   const browsedAnswer = browseMockData(message);
   if (browsedAnswer) {
     return browsedAnswer;
@@ -664,6 +1031,7 @@ function buildChatResponse(message) {
 
   if (text.includes("mall") || text.includes("another") || text.includes("alternative")) {
     const mall = malls[0];
+    startNavigation(mall, "Best nearby mall from chat", false);
     return `Best mall option: ${mall.name}. Score ${mall.score}/100, ${Math.round(mall.occupancy * 100)}% occupied, ${mall.travel} minutes away, and ${mall.hasStore ? `it has ${inputs.storeNeed}` : `it may not have ${inputs.storeNeed}`}.`;
   }
 
@@ -731,6 +1099,7 @@ function getChatContext() {
       occupiedBays: bays.filter((bay) => bay.state === "occupied").length,
       sensorFaults: bays.filter((bay) => bay.state === "fault").length,
     },
+    currentNavigation: navigationTarget,
     mockData: {
       sections: ["A", "B"].map((section) => ({
         section,
@@ -793,6 +1162,10 @@ async function handleChatSubmit(message) {
   addChatMessage("user", trimmed);
   applyChatPreferences(trimmed);
   recommendBays();
+  const immediateNavigation = resolveNavigationTarget(trimmed);
+  if (immediateNavigation) {
+    startNavigation(immediateNavigation, "Chosen from chat", true);
+  }
   let response;
 
   try {
@@ -812,6 +1185,8 @@ function renderAll() {
   renderPrediction();
   renderMalls();
   renderMallAvailability();
+  renderMapView();
+  renderNavigationPanel();
   renderSafety();
   renderFeed();
   renderAlerts();
@@ -977,15 +1352,24 @@ menuButton.addEventListener("click", () => {
 });
 document.querySelectorAll(".nav-link").forEach((button) => {
   button.addEventListener("click", () => {
-    document.querySelectorAll(".page").forEach((page) => {
-      page.classList.toggle("active", page.id === button.dataset.page);
-    });
-    document.querySelectorAll(".nav-link").forEach((link) => {
-      link.classList.toggle("active", link === button);
-    });
+    setActivePage(button.dataset.page);
     navDrawer.classList.remove("open");
     menuButton.setAttribute("aria-expanded", "false");
   });
+});
+mapToggleButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    setMapMode(button.dataset.mapMode);
+  });
+});
+speakToggle.disabled = false;
+openMapsButton.addEventListener("click", () => {
+  if (navigationTarget?.googleMapsUrl) {
+    window.open(navigationTarget.googleMapsUrl, "_blank", "noopener");
+  }
+});
+clearNavigationButton.addEventListener("click", () => {
+  setNavigationTarget(null);
 });
 speakToggle.addEventListener("click", () => {
   voiceRepliesEnabled = !voiceRepliesEnabled;
@@ -1026,7 +1410,7 @@ installApp.addEventListener("click", async () => {
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./service-worker.js").catch(() => {
-      addChatMessage("bot", "Offline app caching is unavailable in this browser context, but the parking assistant still works.");
+      console.warn("Offline app caching is unavailable in this browser context.");
     });
   });
 }
@@ -1037,7 +1421,8 @@ setInterval(() => {
   }
 }, 4200);
 
-runRecommendationFlow();
+recommendBays();
+setMapMode(mapMode);
+renderAll();
 setupSpeechRecognition();
-addChatMessage("bot", "Hi, I am ParkBot. Tell me what you need, for example: accessible parking near Watsons, EV charging, wait or leave, another mall, or SOS.");
 connectSensorGateway();
